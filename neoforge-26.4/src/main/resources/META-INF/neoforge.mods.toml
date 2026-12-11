@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "ultiminer"
+version = "${version}"
+displayName = "Ultiminer"
+authors = "Mibson"
+displayURL = "https://madi.dev"
+description = "Segure a tecla de atalho para quebrar blocos conectados do mesmo tipo ou uma área inteira, como o FTB Ultimine."
+
+[[dependencies.ultiminer]]
+modId = "neoforge"
+type = "required"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ultiminer]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},${minecraft_version}.99)"
+ordering = "NONE"
+side = "BOTH"

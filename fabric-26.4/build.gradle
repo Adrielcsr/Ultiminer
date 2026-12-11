@@ -1,0 +1,33 @@
+plugins {
+    id "net.fabricmc.fabric-loom" version "1.20.1"
+}
+
+version = "${project.mod_version}+fabric-${project.minecraft_version}"
+group = "dev.mibson"
+base { archivesName = "ultiminer" }
+
+sourceSets.main {
+    java.srcDir "../common/src/main/java"
+    resources.srcDir "../common/src/main/resources"
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    inputs.property "version", project.mod_version
+    inputs.property "minecraft_version", project.minecraft_version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.mod_version, "minecraft_version": project.minecraft_version
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+tasks.withType(JavaCompile).configureEach { it.options.encoding = "UTF-8"; it.options.release = 25 }

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "ultiminer",
+  "version": "${version}",
+  "name": "Ultiminer",
+  "description": "Segure a tecla de atalho para quebrar blocos conectados do mesmo tipo ou uma área inteira, como o FTB Ultimine.",
+  "authors": ["Mibson"],
+  "contact": { "homepage": "https://madi.dev" },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.mibson.ultiminer.fabric.UltiminerFabric"],
+    "client": ["dev.mibson.ultiminer.fabric.UltiminerFabricClient"]
+  },
+  "mixins": [
+    { "config": "ultiminer.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25"
+  }
+}
