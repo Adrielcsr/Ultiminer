@@ -37,7 +37,36 @@ public final class UltimineServer {
                 Math.floorMod(p.face(), 6),
                 ServerConfig.clamp(p.width(), 1, max),
                 ServerConfig.clamp(p.height(), 1, max),
-                ServerConfig.clamp(p.depth(), 1, max)));
+                ServerConfig.clamp(p.length(), 1, ServerConfig.maxRange),
+                Mode.Shape.byId(p.shape()).ordinal(),
+                Mode.Filter.byId(p.filter()).ordinal()));
+    }
+
+    public static boolean isActive(ServerPlayer player) {
+        StatePayload s = STATES.get(player.getUUID());
+        return s != null && s.active();
+    }
+
+    /**
+     * Com o Ultiminer ativo, baú/barril com itens só quebra se o jogador estiver agachado.
+     * Retorna true se a quebra deve ser cancelada.
+     */
+    public static boolean shouldBlockBreak(ServerPlayer player, BlockPos pos) {
+        if (breaking || !ServerConfig.containersNeedSneak || !isActive(player)) return false;
+        if (player.isShiftKeyDown()) return false;
+        if (ShapeFinder.isFilledContainer(player.level().getBlockEntity(pos))) {
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("ultiminer.container_sneak"));
+            return true;
+        }
+        return false;
+    }
+
+    /** Botão direito numa plantação com o Ultiminer ativo. Retorna true se colheu algo. */
+    public static boolean onUseBlock(ServerPlayer player, BlockPos pos) {
+        if (!ServerConfig.harvestEnabled || !isActive(player) || player.isSpectator()) return false;
+        ServerLevel level = player.level();
+        if (!Harvester.isCrop(level.getBlockState(pos))) return false;
+        return Harvester.harvest(player, level, pos) > 0;
     }
 
     public static void onLeave(ServerPlayer player) {
@@ -77,8 +106,8 @@ public final class UltimineServer {
     private static void run(ServerPlayer player, Job job, StatePayload s) {
         ServerLevel level = job.level();
         ShapeFinder.Request req = new ShapeFinder.Request(Mode.byId(s.mode()), Direction.from3DDataValue(s.face()),
-                s.width(), s.height(), s.depth(), ServerConfig.maxBlocks, ServerConfig.maxRange,
-                ServerConfig.requireCorrectTool);
+                s.width(), s.height(), s.length(), Mode.Shape.byId(s.shape()), Mode.Filter.byId(s.filter()),
+                ServerConfig.maxBlocks, ServerConfig.maxRange, ServerConfig.requireCorrectTool);
         List<BlockPos> targets = ShapeFinder.find(level, player, job.origin(), job.originState(), req);
         if (targets.isEmpty()) return;
 
@@ -98,7 +127,7 @@ public final class UltimineServer {
                 if (!canContinue(player)) break;
                 BlockState st = level.getBlockState(p);
                 if (!ShapeFinder.canBreak(level, player, p, st, req, req.mode() != Mode.SAME_TYPE)) continue;
-                if (req.mode() == Mode.SAME_TYPE && st.getBlock() != job.originState().getBlock()) continue;
+                if (req.mode() == Mode.SAME_TYPE && !ShapeFinder.sameGroup(st.getBlock(), job.originState().getBlock())) continue;
                 if (player.gameMode.destroyBlock(p)) {
                     broken++;
                     if (!player.isCreative() && ServerConfig.exhaustionPerBlock > 0) {

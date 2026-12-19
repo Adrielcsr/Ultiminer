@@ -10,6 +10,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -23,8 +26,20 @@ public final class UltiminerNeoForge {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> ServerConfig.load(FMLPaths.CONFIGDIR.get()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> UltimineServer.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((BreakBlockEvent e) -> {
-            if (!e.isCanceled() && e.getPlayer() instanceof ServerPlayer sp) {
-                UltimineServer.onBreak(sp, e.getPos(), e.getState());
+            if (e.isCanceled() || !(e.getPlayer() instanceof ServerPlayer sp)) return;
+            // Baú/barril com itens: com o Ultiminer ativo, só quebra agachado
+            if (UltimineServer.shouldBlockBreak(sp, e.getPos())) {
+                e.setCanceled(true);
+                return;
+            }
+            UltimineServer.onBreak(sp, e.getPos(), e.getState());
+        });
+        // Botão direito numa plantação com o Ultiminer ativo: colhe e replanta
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> {
+            if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer sp)) return;
+            if (UltimineServer.onUseBlock(sp, e.getPos())) {
+                e.setCanceled(true);
+                e.setCancellationResult(InteractionResult.SUCCESS);
             }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {

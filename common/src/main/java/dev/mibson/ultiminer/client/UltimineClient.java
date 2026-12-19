@@ -1,6 +1,7 @@
 package dev.mibson.ultiminer.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.mibson.ultiminer.Harvester;
 import dev.mibson.ultiminer.Mode;
 import dev.mibson.ultiminer.ShapeFinder;
 import dev.mibson.ultiminer.StatePayload;
@@ -13,9 +14,11 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +44,7 @@ public final class UltimineClient {
     public static boolean hudActive = false;
     public static boolean hudNoServer = false;
     public static int hudCount = 0;
+    public static boolean hudHarvest = false;
 
     private static StatePayload lastSent = null;
     private static boolean toggled = false;
@@ -79,7 +83,8 @@ public final class UltimineClient {
         }
         Mode mode = ClientConfig.lastMode;
         StatePayload state = new StatePayload(active, mode.ordinal(), face.get3DDataValue(),
-                ClientConfig.areaWidth, ClientConfig.areaHeight, ClientConfig.areaDepth);
+                ClientConfig.areaWidth, ClientConfig.areaHeight, ClientConfig.areaDepth,
+                ClientConfig.customShape.ordinal(), ClientConfig.customFilter.ordinal());
 
         boolean hasServer = sender.serverHasMod();
         if (hasServer && !Objects.equals(state, lastSent)) {
@@ -90,6 +95,7 @@ public final class UltimineClient {
         hudActive = active;
         hudNoServer = !hasServer;
         hudCount = 0;
+        hudHarvest = false;
         if (!active || !hasServer) {
             if (active && ClientConfig.infoStyle == ClientConfig.InfoStyle.ACTION_BAR) {
                 mc.player.sendOverlayMessage(Component.translatable("ultiminer.no_server"));
@@ -99,20 +105,29 @@ public final class UltimineClient {
 
         if (target != null) {
             BlockState st = mc.level.getBlockState(target);
-            if (!st.isAir()) {
+            if (Harvester.isCrop(st)) {
+                // Plantação: mostra o que o botão direito vai colher
+                hudHarvest = true;
+                List<BlockPos> crops = Harvester.findMature(mc.level, target, ClientConfig.previewLimit, 16);
+                hudCount = crops.size();
+                if (ClientConfig.showPreview && !crops.isEmpty()) {
+                    drawPreview(mc, crops.get(0), crops.subList(1, crops.size()), target);
+                }
+            } else if (!st.isAir()) {
                 ShapeFinder.Request req = new ShapeFinder.Request(mode, face,
                         ClientConfig.areaWidth, ClientConfig.areaHeight, ClientConfig.areaDepth,
+                        ClientConfig.customShape, ClientConfig.customFilter,
                         ClientConfig.previewLimit, 16, true);
                 List<BlockPos> list = ShapeFinder.find(mc.level, mc.player, target, st, req);
                 hudCount = list.size() + 1;
                 if (ClientConfig.showPreview) {
-                    drawPreview(mc, target, list);
+                    drawPreview(mc, target, list, target);
                 }
             }
         }
         if (ClientConfig.infoStyle == ClientConfig.InfoStyle.ACTION_BAR) {
             mc.player.sendOverlayMessage(Component.translatable("ultiminer.overlay",
-                    Component.translatable(mode.translationKey), hudCount));
+                    Component.translatable(hudHarvest ? "ultiminer.mode.harvest" : mode.translationKey), hudCount));
         }
     }
 
@@ -125,9 +140,9 @@ public final class UltimineClient {
      * Desenha só o contorno externo do grupo: arestas onde a superfície "dobra"
      * (cantos convexos e côncavos). Arestas entre blocos vizinhos no mesmo plano somem.
      */
-    private static void drawPreview(Minecraft mc, BlockPos origin, List<BlockPos> list) {
+    private static void drawPreview(Minecraft mc, BlockPos first, List<BlockPos> list, BlockPos origin) {
         Set<BlockPos> set = new HashSet<>(list.size() + 1);
-        set.add(origin);
+        set.add(first);
         set.addAll(list);
 
         Set<Edge> edges = new HashSet<>();
@@ -163,6 +178,9 @@ public final class UltimineClient {
         float width = ClientConfig.outlineWidth;
 
         try (var ignored = mc.collectPerTickGizmos()) {
+            if (ClientConfig.outlineFill && ClientConfig.fillOpacity > 0) {
+                drawFaces(set, cx, cy, cz, time, pulse);
+            }
             for (Edge ed : edges) {
                 Vec3 from = new Vec3(ed.x1(), ed.y1(), ed.z1());
                 Vec3 to = new Vec3(ed.x2(), ed.y2(), ed.z2());
@@ -176,6 +194,32 @@ public final class UltimineClient {
                     Gizmos.line(from, to, Colors.withAlpha(color, 0.22f * pulse), width * 3f);
                 }
                 Gizmos.line(from, to, Colors.withAlpha(color, pulse), width);
+            }
+        }
+    }
+
+    private static final double FACE = 0.004;
+
+    /** Preenche só as faces externas do grupo, com a cor do contorno translúcida. */
+    private static void drawFaces(Set<BlockPos> set, double cx, double cy, double cz, float time, float pulse) {
+        float alpha = ClientConfig.fillOpacity / 100f * pulse;
+        for (BlockPos p : set) {
+            double dist = Math.sqrt(p.distToCenterSqr(cx, cy, cz));
+            int color = Colors.withAlpha(Colors.outline(ClientConfig.outlineStyle,
+                    ClientConfig.outlineColor, ClientConfig.outlineColorAlt, dist, time), alpha);
+            GizmoStyle fill = GizmoStyle.fill(color);
+            double x = p.getX(), y = p.getY(), z = p.getZ();
+            for (Direction d : Direction.values()) {
+                if (set.contains(p.relative(d))) continue;
+                AABB box = switch (d) {
+                    case DOWN -> new AABB(x, y - FACE, z, x + 1, y, z + 1);
+                    case UP -> new AABB(x, y + 1, z, x + 1, y + 1 + FACE, z + 1);
+                    case NORTH -> new AABB(x, y, z - FACE, x + 1, y + 1, z);
+                    case SOUTH -> new AABB(x, y, z + 1, x + 1, y + 1, z + 1 + FACE);
+                    case WEST -> new AABB(x - FACE, y, z, x, y + 1, z + 1);
+                    case EAST -> new AABB(x + 1, y, z, x + 1 + FACE, y + 1, z + 1);
+                };
+                Gizmos.cuboid(box, fill);
             }
         }
     }

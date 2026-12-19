@@ -8,7 +8,11 @@ Mod no estilo FTB Ultimine para Minecraft 26.3 e 26.4 (Fabric e NeoForge).
   - **Mesmo tipo**: blocos iguais conectados, incluindo diagonais (veios de minério, árvores)
   - **Área 3x3**: plano 3x3 de frente para o lado que você quebrou
   - **Túnel 1x2**: túnel da altura do jogador indo para frente
-  - **Área personalizada**: largura x altura x profundidade definidas no config do cliente
+  - **Escada**: desce (olhando para baixo) ou sobe (olhando para cima) na direção em que você olha
+  - **Personalizado**: forma (caixa, túnel, escada ou linha), largura, altura, comprimento e filtro (todos os blocos ou só o mesmo tipo)
+- Minérios de pedra e de deepslate do mesmo tipo quebram juntos (ex.: ferro e ferro de deepslate).
+- Baús, barris e outros containers com itens só quebram com o Ultiminer se você estiver agachado.
+- **Colheita**: com a tecla ativa, clique com o botão direito numa plantação para colher tudo que está maduro e replantar automaticamente.
 - Enquanto você segura a tecla, aparece o contorno dos blocos e a contagem na barra de ação.
 
 ## Gerenciador (tecla \\)

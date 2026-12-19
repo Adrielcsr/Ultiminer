@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
  * (assinatura do método de desenho) fica numa subclasse em cada projeto.
  */
 public class ManagerScreen extends Screen {
-    public static final String VERSION = "1.2.1";
+    public static final String VERSION = "1.3.0";
 
     private enum Tab {
         OUTLINE("ultiminer.gui.tab.outline"),
@@ -41,6 +41,7 @@ public class ManagerScreen extends Screen {
     };
 
     private static final List<Widgets.Themes.Theme> THEMES = List.of(
+            new Widgets.Themes.Theme(Component.translatable("ultiminer.gui.theme.sun"), 0xFFE066, 0xFFF6C2),
             new Widgets.Themes.Theme(Component.translatable("ultiminer.gui.theme.ice"), 0x3FD8FF, 0xFFFFFF),
             new Widgets.Themes.Theme(Component.translatable("ultiminer.gui.theme.fire"), 0xFF4D2E, 0xFFD23F),
             new Widgets.Themes.Theme(Component.translatable("ultiminer.gui.theme.emerald"), 0x22C55E, 0xB8FFB0),
@@ -75,10 +76,13 @@ public class ManagerScreen extends Screen {
         int half = (cw - 8) / 2;
         switch (tab) {
             case OUTLINE -> {
-                widgets.add(new Widgets.Toggle(cx, y, half, tr("ultiminer.gui.show_outline"),
+                int third = (cw - 12) / 3;
+                widgets.add(new Widgets.Toggle(cx, y, third, tr("ultiminer.gui.show_outline"),
                         () -> ClientConfig.showPreview, v -> ClientConfig.showPreview = v));
-                widgets.add(new Widgets.Toggle(cx + half + 8, y, half, tr("ultiminer.gui.glow"),
+                widgets.add(new Widgets.Toggle(cx + third + 6, y, third, tr("ultiminer.gui.glow"),
                         () -> ClientConfig.outlineGlow, v -> ClientConfig.outlineGlow = v));
+                widgets.add(new Widgets.Toggle(cx + (third + 6) * 2, y, third, tr("ultiminer.gui.fill"),
+                        () -> ClientConfig.outlineFill, v -> ClientConfig.outlineFill = v));
                 y += 22;
                 y = label(cx, y, "ultiminer.gui.animation");
                 widgets.add(new Widgets.Segmented(cx, y, cw, List.of(
@@ -102,13 +106,18 @@ public class ManagerScreen extends Screen {
                 }));
                 y += 20;
                 int ly = y;
+                int t3 = (cw - 12) / 3;
                 label(cx, ly, "ultiminer.gui.width");
-                y = label(cx + half + 8, ly, "ultiminer.gui.speed");
-                widgets.add(new Widgets.Slider(cx, y, half, 1, 5,
+                label(cx + t3 + 6, ly, "ultiminer.gui.speed");
+                y = label(cx + (t3 + 6) * 2, ly, "ultiminer.gui.fill_opacity");
+                widgets.add(new Widgets.Slider(cx, y, t3, 1, 6,
                         () -> Math.round(ClientConfig.outlineWidth), v -> ClientConfig.outlineWidth = v,
-                        v -> v + " px"));
-                widgets.add(new Widgets.Slider(cx + half + 8, y, half, 25, 300,
+                        v -> v + "px"));
+                widgets.add(new Widgets.Slider(cx + t3 + 6, y, t3, 25, 300,
                         () -> ClientConfig.animationSpeed, v -> ClientConfig.animationSpeed = Math.round(v / 25f) * 25,
+                        v -> v + "%"));
+                widgets.add(new Widgets.Slider(cx + (t3 + 6) * 2, y, t3, 0, 60,
+                        () -> ClientConfig.fillOpacity, v -> ClientConfig.fillOpacity = v,
                         v -> v + "%"));
             }
             case INFO -> {
@@ -154,22 +163,36 @@ public class ManagerScreen extends Screen {
                         .map(m -> (Component) Component.translatable(m.translationKey + ".short")).toList();
                 widgets.add(new Widgets.Segmented(cx, y, cw, modes,
                         () -> ClientConfig.lastMode.ordinal(), i -> ClientConfig.lastMode = Mode.byId(i)));
-                y += 22;
+                y += 21;
                 widgets.add(new Widgets.Label(cx, y, tr("ultiminer.gui.custom_area"), Widgets.TEXT));
-                y += 13;
-                y = label(cx, y, "ultiminer.gui.area_width");
-                widgets.add(new Widgets.Slider(cx, y, cw, 1, 9,
+                y += 12;
+                y = label(cx, y, "ultiminer.gui.shape");
+                widgets.add(new Widgets.Segmented(cx, y, cw, List.of(
+                        tr("ultiminer.gui.shape.box"), tr("ultiminer.gui.shape.tunnel"),
+                        tr("ultiminer.gui.shape.stairs"), tr("ultiminer.gui.shape.line")),
+                        () -> ClientConfig.customShape.ordinal(),
+                        i -> ClientConfig.customShape = Mode.Shape.byId(i)));
+                y += 18;
+                y = label(cx, y, "ultiminer.gui.filter");
+                widgets.add(new Widgets.Segmented(cx, y, cw, List.of(
+                        tr("ultiminer.gui.filter.all"), tr("ultiminer.gui.filter.same")),
+                        () -> ClientConfig.customFilter.ordinal(),
+                        i -> ClientConfig.customFilter = Mode.Filter.byId(i)));
+                y += 18;
+                int t3 = (cw - 12) / 3;
+                label(cx, y, "ultiminer.gui.area_width");
+                label(cx + t3 + 6, y, "ultiminer.gui.area_height");
+                y = label(cx + (t3 + 6) * 2, y, "ultiminer.gui.area_length");
+                widgets.add(new Widgets.Slider(cx, y, t3, 1, 9,
                         () -> ClientConfig.areaWidth, v -> ClientConfig.areaWidth = v, v -> String.valueOf(v)));
-                y += 20;
-                y = label(cx, y, "ultiminer.gui.area_height");
-                widgets.add(new Widgets.Slider(cx, y, cw, 1, 9,
+                widgets.add(new Widgets.Slider(cx + t3 + 6, y, t3, 1, 9,
                         () -> ClientConfig.areaHeight, v -> ClientConfig.areaHeight = v, v -> String.valueOf(v)));
-                y += 20;
-                y = label(cx, y, "ultiminer.gui.area_depth");
-                widgets.add(new Widgets.Slider(cx, y, cw, 1, 9,
+                widgets.add(new Widgets.Slider(cx + (t3 + 6) * 2, y, t3, 1, 32,
                         () -> ClientConfig.areaDepth, v -> ClientConfig.areaDepth = v, v -> String.valueOf(v)));
-                y += 22;
+                y += 19;
                 widgets.add(new Widgets.Label(cx, y, tr("ultiminer.gui.server_limit"), Widgets.MUTED));
+                y += 11;
+                widgets.add(new Widgets.Label(cx, y, tr("ultiminer.gui.harvest_hint"), Widgets.MUTED));
             }
             case GENERAL -> {
                 y = label(cx, y, "ultiminer.gui.activation");

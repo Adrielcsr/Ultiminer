@@ -22,16 +22,20 @@ public final class ClientConfig {
     public static Mode lastMode = Mode.SAME_TYPE;
     public static int areaWidth = 3;
     public static int areaHeight = 3;
-    public static int areaDepth = 3;
+    public static int areaDepth = 3; // comprimento no modo personalizado
+    public static Mode.Shape customShape = Mode.Shape.BOX;
+    public static Mode.Filter customFilter = Mode.Filter.ALL;
 
     // Contorno
     public static boolean showPreview = true;
     public static OutlineStyle outlineStyle = OutlineStyle.WAVE;
     public static int outlineColor = 0xFF3FD8FF;
     public static int outlineColorAlt = 0xFFFFFFFF;
-    public static float outlineWidth = 2.0f;
+    public static float outlineWidth = 3.0f;
     public static boolean outlineGlow = true;
     public static int animationSpeed = 100; // %
+    public static boolean outlineFill = true;
+    public static int fillOpacity = 18; // %
 
     // Informações
     public static InfoStyle infoStyle = InfoStyle.PANEL;
@@ -53,9 +57,11 @@ public final class ClientConfig {
     public static void resetDefaults() {
         lastMode = Mode.SAME_TYPE;
         areaWidth = 3; areaHeight = 3; areaDepth = 3;
+        customShape = Mode.Shape.BOX; customFilter = Mode.Filter.ALL;
+        outlineFill = true; fillOpacity = 18;
         showPreview = true; outlineStyle = OutlineStyle.WAVE;
         outlineColor = 0xFF3FD8FF; outlineColorAlt = 0xFFFFFFFF;
-        outlineWidth = 2.0f; outlineGlow = true; animationSpeed = 100;
+        outlineWidth = 3.0f; outlineGlow = true; animationSpeed = 100;
         infoStyle = InfoStyle.PANEL; infoPosition = InfoPosition.TOP_LEFT; infoFont = InfoFont.DEFAULT;
         infoTextColor = 0xFFFFFFFF; infoShadow = true; infoScale = 100; panelOpacity = 75;
         activation = Activation.HOLD; previewLimit = 64;
@@ -75,6 +81,8 @@ public final class ClientConfig {
         areaWidth = clamp(intOf(p, "areaWidth", areaWidth), 1, 32);
         areaHeight = clamp(intOf(p, "areaHeight", areaHeight), 1, 32);
         areaDepth = clamp(intOf(p, "areaDepth", areaDepth), 1, 32);
+        customShape = enumOf(p, "customShape", Mode.Shape.class, customShape);
+        customFilter = enumOf(p, "customFilter", Mode.Filter.class, customFilter);
 
         showPreview = boolOf(p, "showPreview", showPreview);
         outlineStyle = enumOf(p, "outlineStyle", OutlineStyle.class, outlineStyle);
@@ -86,6 +94,8 @@ public final class ClientConfig {
         outlineWidth = Math.max(1f, Math.min(5f, floatOf(p, "outlineWidth", outlineWidth)));
         outlineGlow = boolOf(p, "outlineGlow", outlineGlow);
         animationSpeed = clamp(intOf(p, "animationSpeed", animationSpeed), 25, 300);
+        outlineFill = boolOf(p, "outlineFill", outlineFill);
+        fillOpacity = clamp(intOf(p, "fillOpacity", fillOpacity), 0, 100);
 
         infoStyle = enumOf(p, "infoStyle", InfoStyle.class, infoStyle);
         infoPosition = enumOf(p, "infoPosition", InfoPosition.class, infoPosition);
@@ -107,6 +117,8 @@ public final class ClientConfig {
         p.setProperty("areaWidth", String.valueOf(areaWidth));
         p.setProperty("areaHeight", String.valueOf(areaHeight));
         p.setProperty("areaDepth", String.valueOf(areaDepth));
+        p.setProperty("customShape", customShape.name());
+        p.setProperty("customFilter", customFilter.name());
         p.setProperty("showPreview", String.valueOf(showPreview));
         p.setProperty("outlineStyle", outlineStyle.name());
         p.setProperty("outlineColor", hex(outlineColor));
@@ -114,6 +126,8 @@ public final class ClientConfig {
         p.setProperty("outlineWidth", String.valueOf(outlineWidth));
         p.setProperty("outlineGlow", String.valueOf(outlineGlow));
         p.setProperty("animationSpeed", String.valueOf(animationSpeed));
+        p.setProperty("outlineFill", String.valueOf(outlineFill));
+        p.setProperty("fillOpacity", String.valueOf(fillOpacity));
         p.setProperty("infoStyle", infoStyle.name());
         p.setProperty("infoPosition", infoPosition.name());
         p.setProperty("infoFont", infoFont.name());

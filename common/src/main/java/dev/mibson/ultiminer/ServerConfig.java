@@ -18,6 +18,10 @@ public final class ServerConfig {
     public static boolean protectTool = true;
     public static boolean stopWhenHungry = true;
     public static boolean gatherDrops = true;
+    public static boolean containersNeedSneak = true;
+    public static boolean harvestEnabled = true;
+    public static boolean harvestReplant = true;
+    public static int harvestMaxBlocks = 128;
 
     private ServerConfig() {}
 
@@ -39,6 +43,10 @@ public final class ServerConfig {
         protectTool = boolOf(p, "protectTool", protectTool);
         stopWhenHungry = boolOf(p, "stopWhenHungry", stopWhenHungry);
         gatherDrops = boolOf(p, "gatherDrops", gatherDrops);
+        containersNeedSneak = boolOf(p, "containersNeedSneak", containersNeedSneak);
+        harvestEnabled = boolOf(p, "harvestEnabled", harvestEnabled);
+        harvestReplant = boolOf(p, "harvestReplant", harvestReplant);
+        harvestMaxBlocks = clamp(intOf(p, "harvestMaxBlocks", harvestMaxBlocks), 1, 1024);
         save(file);
     }
 
@@ -52,6 +60,10 @@ public final class ServerConfig {
         p.setProperty("protectTool", String.valueOf(protectTool));
         p.setProperty("stopWhenHungry", String.valueOf(stopWhenHungry));
         p.setProperty("gatherDrops", String.valueOf(gatherDrops));
+        p.setProperty("containersNeedSneak", String.valueOf(containersNeedSneak));
+        p.setProperty("harvestEnabled", String.valueOf(harvestEnabled));
+        p.setProperty("harvestReplant", String.valueOf(harvestReplant));
+        p.setProperty("harvestMaxBlocks", String.valueOf(harvestMaxBlocks));
         try {
             Files.createDirectories(file.getParent());
             try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
@@ -64,7 +76,11 @@ public final class ServerConfig {
                          requireCorrectTool: so quebra blocos que a ferramenta da drop (ex.: minerio com picareta)
                          protectTool: para antes da ferramenta quebrar
                          stopWhenHungry: para quando a barra de fome zera
-                         gatherDrops: junta os itens e XP no bloco que voce quebrou""");
+                         gatherDrops: junta os itens e XP no bloco que voce quebrou
+                         containersNeedSneak: baus/barris com itens so quebram com o Ultiminer se o jogador estiver agachado
+                         harvestEnabled: botao direito numa plantacao com o Ultiminer ativo colhe a plantacao inteira
+                         harvestReplant: replanta usando a semente dos drops (ou do inventario)
+                         harvestMaxBlocks: maximo de plantas colhidas de uma vez""");
             }
         } catch (IOException e) {
             Ultiminer.LOG.warn("Nao consegui salvar {}: {}", file, e.toString());

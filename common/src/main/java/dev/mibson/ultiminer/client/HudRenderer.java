@@ -20,14 +20,19 @@ public final class HudRenderer {
     public static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !UltimineClient.hudActive) return;
-        draw(g, mc, ClientConfig.lastMode, UltimineClient.hudCount, UltimineClient.hudNoServer);
+        draw(g, mc, ClientConfig.lastMode, UltimineClient.hudCount, UltimineClient.hudNoServer,
+                UltimineClient.hudHarvest ? "ultiminer.mode.harvest" : ClientConfig.lastMode.translationKey);
     }
 
     /** Desenha com dados de exemplo (pré-visualização no gerenciador). */
     public static void draw(GuiGraphicsExtractor g, Minecraft mc, Mode mode, int count, boolean noServer) {
+        draw(g, mc, mode, count, noServer, mode.translationKey);
+    }
+
+    public static void draw(GuiGraphicsExtractor g, Minecraft mc, Mode mode, int count, boolean noServer, String label) {
         switch (ClientConfig.infoStyle) {
-            case PANEL -> drawPanel(g, mc, mode, count, noServer);
-            case CROSSHAIR -> drawCrosshair(g, mc, mode, count, noServer);
+            case PANEL -> drawPanel(g, mc, mode, count, noServer, label);
+            case CROSSHAIR -> drawCrosshair(g, mc, count, noServer, label);
             default -> { }
         }
     }
@@ -48,12 +53,12 @@ public final class HudRenderer {
                 offset, t);
     }
 
-    private static void drawPanel(GuiGraphicsExtractor g, Minecraft mc, Mode mode, int count, boolean noServer) {
+    private static void drawPanel(GuiGraphicsExtractor g, Minecraft mc, Mode mode, int count, boolean noServer, String label) {
         Font font = mc.font;
         Component title = styled(Component.literal("ULTIMINER"));
         Component line1 = noServer
                 ? styled(Component.translatable("ultiminer.hud.no_server"))
-                : styled(Component.translatable(mode.translationKey));
+                : styled(Component.translatable(label));
         Component line2 = styled(Component.translatable("ultiminer.hud.blocks", count));
 
         int pad = 6;
@@ -121,11 +126,11 @@ public final class HudRenderer {
         g.pose().popMatrix();
     }
 
-    private static void drawCrosshair(GuiGraphicsExtractor g, Minecraft mc, Mode mode, int count, boolean noServer) {
+    private static void drawCrosshair(GuiGraphicsExtractor g, Minecraft mc, int count, boolean noServer, String label) {
         Font font = mc.font;
         Component c = noServer
                 ? styled(Component.translatable("ultiminer.hud.no_server"))
-                : styled(Component.translatable("ultiminer.hud.compact", Component.translatable(mode.translationKey), count));
+                : styled(Component.translatable("ultiminer.hud.compact", Component.translatable(label), count));
         float scale = ClientConfig.infoScale / 100f;
         int cx = g.guiWidth() / 2;
         int cy = g.guiHeight() / 2 + 10;
