@@ -1,0 +1,95 @@
+# Gera os 4 jars do Ultiminer e publica numa release do GitHub.
+#
+# Como usar:
+#   - Automático: envie uma tag de versão (ex.: git tag -a v1.3.0 -m "..." ; git push origin v1.3.0)
+#   - Manual: aba Actions > "Release" > "Run workflow" e informe a tag (ex.: v1.3.0)
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da versão (ex.: v1.3.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [fabric-26.3, fabric-26.4, neoforge-26.3, neoforge-26.4]
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Instalar o Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Configurar o Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar
+        working-directory: ${{ matrix.project }}
+        run: |
+          sed -i 's/\r$//' gradlew   # caso o arquivo tenha vindo do Windows com CRLF
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Separar o jar
+        run: |
+          mkdir -p out
+          for f in ${{ matrix.project }}/build/libs/*.jar; do
+            name=$(basename "$f")
+            cp "$f" "out/${name//+/-}"
+          done
+          ls -la out
+
+      - name: Guardar o jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}
+          path: out/*.jar
+
+  release:
+    name: Publicar release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Juntar os jars
+        uses: actions/download-artifact@v4
+        with:
+          path: jars
+          merge-multiple: true
+
+      - name: Criar ou atualizar a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Ultiminer ${{ github.event.inputs.tag || github.ref_name }}
+          files: jars/*.jar
+          fail_on_unmatched_files: true
+          body: |
+            ## Downloads
+            Baixe o jar que combina com o seu loader e a sua versão do Minecraft:
+
+            | Minecraft | Fabric | NeoForge |
+            |---|---|---|
+            | 26.3 | `ultiminer-*-fabric-26.3.jar` | `ultiminer-*-neoforge-26.3.jar` |
+            | 26.4 | `ultiminer-*-fabric-26.4.jar` | `ultiminer-*-neoforge-26.4.jar` |
+
+            - **Fabric:** precisa também do [Fabric API](https://modrinth.com/mod/fabric-api).
+            - **NeoForge:** não precisa de mais nada.
+            - Coloque o jar na pasta `mods`. Em servidor, o mod precisa estar no servidor e em todos os jogadores.
